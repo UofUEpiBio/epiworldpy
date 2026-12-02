@@ -162,6 +162,14 @@ error that names their replacement.
   contacts piled up. A layer's weight now multiplies the hazard (a contact
   counts as `1 - (1 - p)^w`); before, it scaled the odds. **Results change**:
   recalibrate parameters fitted with 0.x.
+- Faster hazards (epiworld Phase 6b, re-vendored to epiworld `7d731a63`,
+  [epiworld#389](https://github.com/UofUEpiBio/epiworld/pull/389)): the hazard
+  of each contact is cached and computed with epiworld's own `log1m()`, so
+  runs are faster. Results are unchanged in the test suite; they can differ
+  from Phase 6a only in the last floating-point bits. The C++ library has a
+  migration guide (`docs/impl/migrating-to-1.0.md` in the epiworld
+  repository) and `epiworld::math` (`log1m`, `logistic`, `logit`,
+  `geometric_skip`, ...) for C++ extensions. Nothing to change in Python code.
 - Push for mixing layers and `run()` after an error (epiworld Phases 4d and 5,
   re-vendored to epiworld `da6bdcb6`,
   [epiworld#384](https://github.com/UofUEpiBio/epiworld/pull/384),
