@@ -165,8 +165,10 @@ error that names their replacement.
 - Faster hazards (epiworld Phase 6b, re-vendored to epiworld `7d731a63`,
   [epiworld#389](https://github.com/UofUEpiBio/epiworld/pull/389)): the hazard
   of each contact is cached and computed with epiworld's own `log1m()`, so
-  runs are faster. Results are unchanged in the test suite; they can differ
-  from Phase 6a only in the last floating-point bits. The C++ library has a
+  runs are faster. Random graphs and geometric stage durations use the same
+  functions (`epiworld::math`). Results have the same distribution as in
+  Phase 6a, and the test suite's are unchanged, but a run with the same seed
+  can diverge from 6a's where a last-bit difference flips one draw. The C++ library has a
   migration guide (`docs/impl/migrating-to-1.0.md` in the epiworld
   repository) and `epiworld::math` (`log1m`, `logistic`, `logit`,
   `geometric_skip`, ...) for C++ extensions. Nothing to change in Python code.
