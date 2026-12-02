@@ -163,15 +163,19 @@ error that names their replacement.
   counts as `1 - (1 - p)^w`); before, it scaled the odds. **Results change**:
   recalibrate parameters fitted with 0.x.
 - Faster hazards (epiworld Phase 6b, re-vendored to epiworld `7d731a63`,
-  [epiworld#389](https://github.com/UofUEpiBio/epiworld/pull/389)): the hazard
-  of each contact is cached and computed with epiworld's own `log1m()`, so
-  runs are faster. Random graphs and geometric stage durations use the same
-  functions (`epiworld::math`). Results have the same distribution as in
-  Phase 6a, and the test suite's are unchanged, but a run with the same seed
-  can diverge from 6a's where a last-bit difference flips one draw. The C++ library has a
-  migration guide (`docs/impl/migrating-to-1.0.md` in the epiworld
-  repository) and `epiworld::math` (`log1m`, `logistic`, `logit`,
-  `geometric_skip`, ...) for C++ extensions. Nothing to change in Python code.
+  [epiworld#389](https://github.com/UofUEpiBio/epiworld/pull/389)): the model
+  keeps the hazard `-log(1 - p)` of the last probability it saw (consecutive
+  contacts usually share it) and computes new ones with epiworld's own
+  `log1m()`, so runs are faster. Random graphs and geometric stage durations
+  use the same functions. Results have the same distribution as in Phase 6a,
+  and the test suite's are unchanged, but a run with the same seed can diverge
+  from 6a's where a last-bit difference flips one draw. Nothing changes in
+  Python code. For C++ code (`cpp_source()` extensions): `dpois()`,
+  `dgenint()`, `gen_int_mean()` and `log_factorial()` moved into the new
+  namespace `epiworld::math`, with `log1m()`, `logistic()`, `logit()` and
+  `geometric_skip()`, so existing calls need the `math::` prefix. The C++
+  library has a migration guide (`docs/impl/migrating-to-1.0.md` in the
+  epiworld repository).
 - Push for mixing layers and `run()` after an error (epiworld Phases 4d and 5,
   re-vendored to epiworld `da6bdcb6`,
   [epiworld#384](https://github.com/UofUEpiBio/epiworld/pull/384),
