@@ -37,6 +37,8 @@ def test_virus_built_in_python_is_the_built_in_model():
         "carrier": [False, True, False],
         "infectious": [False, True, False],
         "contact": [1.0, 1.0, 1.0],
+        "contact_param": ["", "", ""],
+        "contact_reduction": [False, False, False],
     }
 
     built_in = contacts(epimodels.ModelSIR("Flu", n=2000, prevalence=0.01,
@@ -204,6 +206,91 @@ def test_transitions_by_name_strains_and_values():
     m.add_virus(away, assign.count(10))
     m.run(10, 1)
     assert m.get_agents_stages().count("Infected") == 10
+
+
+def mixing_model(weight, n=2000, seed=7):
+    """Half of the agents infected (transmission and recovery off), on a
+    traced mixing layer, which logs the contacts of the infected. `weight` sets the contact weight of the infected
+    stage: a number, ("param", value), or ("reduction", value)."""
+    virus = sir_virus()
+    m = Model(n)
+    m.add_param(0.0, "Recovery rate")
+    m.add_param(0.0, "Transmission probability")
+    m.add_param(5.0, "Contact rate")
+    if isinstance(weight, tuple):
+        kind, value = weight
+        m.add_param(value, "Weight")
+        if kind == "param":
+            virus.set_contact("Infected", "Weight")
+        else:
+            virus.set_contact_reduction("Infected", "Weight")
+    else:
+        virus.set_contact("Infected", weight)
+    m.add_virus(virus, assign.share(0.5))
+    everyone = layer.mixing("everyone", [0] * n, contact_matrix=[1.0])
+    everyone.set_contact_rate("Contact rate")
+    everyone.enable_tracing(100)
+    m.add_layer(everyone)
+    m.verbose_off()
+    m.run(3, seed)
+    log = everyone.get_tracing()
+    return m, len(log["source"]), log
+
+
+def test_fractional_contact_weights():
+    # A weight w thins the contacts of the infected: a fraction w of them
+    # is logged (the contacts they meet are susceptible, with weight 1)
+    _, full, _ = mixing_model(1.0)
+    assert full > 5000
+    for w in (0.5, 0.2):
+        _, thinned, _ = mixing_model(w)
+        assert thinned / full == pytest.approx(w, abs=0.03)
+
+    # A weight that is a parameter, or 1 minus one, is the same run as the
+    # number (the same seed gives the same contacts and the same history)
+    by_number, n_number, log_number = mixing_model(0.5)
+    for kind, value in (("param", 0.5), ("reduction", 0.5)):
+        m, n, log = mixing_model((kind, value))
+        assert n == n_number
+        assert log["source"].tolist() == log_number["source"].tolist()
+        assert log["contact"].tolist() == log_number["contact"].tolist()
+        assert m.get_agents_stages() == by_number.get_agents_stages()
+    reduction = (Virus("Rash").add_stage("Rash")
+                 .set_contact_reduction("Rash", "Reduction"))
+    param = Virus("Rash").add_stage("Rash").set_contact("Rash", "Weight")
+    assert reduction.get_stages()["contact_param"] == ["Reduction"]
+    assert reduction.get_stages()["contact_reduction"] == [True]
+    assert param.get_stages()["contact_param"] == ["Weight"]
+    assert param.get_stages()["contact_reduction"] == [False]
+
+    # A parameter that is 0 thins every contact; a reduction of 0 keeps all
+    _, none, _ = mixing_model(("param", 0.0))
+    assert none == 0
+    _, same, _ = mixing_model(("reduction", 0.0))
+    assert same == full
+
+
+def test_contact_weights_out_of_range():
+    virus = sir_virus()
+    for weight in (1.5, -0.1):
+        with pytest.raises(ValueError, match="contact"):
+            virus.set_contact("Infected", weight)
+
+    # A parameter outside [0, 1] fails when the model reads it, and so does
+    # a parameter that does not exist
+    for value in (1.5, -0.2):
+        with pytest.raises(ValueError, match="Weight"):
+            mixing_model(("param", value))
+        with pytest.raises(ValueError, match="Weight"):
+            mixing_model(("reduction", value))
+    virus = sir_virus().set_contact("Infected", "Missing")
+    m = Model(100)
+    m.add_param(0.1, "Recovery rate")
+    m.add_param(0.1, "Transmission probability")
+    m.add_virus(virus, assign.share(0.1))
+    contacts(m)
+    with pytest.raises(RuntimeError, match="Missing"):
+        m.run(2, 1)
 
 
 def test_placement():

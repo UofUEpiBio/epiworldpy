@@ -132,13 +132,62 @@ Virus
 inline constexpr const char *set_contact =
 	R"doc(Set how much a stage's agents take part in the contact layers.
 
+A weight between 0 and 1 thins the contacts: a contact with an agent of
+weight ``w`` happens with ``w`` times the probability it would have at weight
+1, and between two agents the weights multiply. A thinned contact did not
+happen, so it is not logged (contact tracing does not see it). This is not
+the layer's weight (``ContactLayer.set_weight()``), which keeps the contact
+and scales its hazard. Weights 0 and 1 take no random draw.
+
 Parameters
 ----------
 stage : str
     Name of the stage.
 weight : float
-    Contact weight in [0, 1]; ``0`` takes the stage's agents out of every
-    layer (they are not met and do not transmit), as for a death.
+    Contact weight in [0, 1] (a value outside raises ``ValueError``); ``0``
+    takes the stage's agents out of every layer (they are not met and do not
+    transmit), as for a death.
+
+Returns
+-------
+Virus
+    The virus itself.
+)doc";
+
+inline constexpr const char *set_contact_param =
+	R"doc(Set a stage's contact weight to a model parameter, read at every step.
+
+The agents stay in the layers whatever the parameter's value (``0`` thins
+every contact with them, it does not take them out as ``set_contact(stage,
+0)`` does), and the weight thins contacts as described in the number form.
+The model raises, when it reads the weight, if the parameter does not exist
+or is outside [0, 1].
+
+Parameters
+----------
+stage : str
+    Name of the stage.
+param : str
+    Name of the model parameter that is the weight.
+
+Returns
+-------
+Virus
+    The virus itself.
+)doc";
+
+inline constexpr const char *set_contact_reduction =
+	R"doc(Set a stage's contact weight to 1 minus a model parameter.
+
+The parameter is a reduction of contacts (such as measles' "Rash reduction
+contact rate"), read at every step as in ``set_contact(stage, param)``.
+
+Parameters
+----------
+stage : str
+    Name of the stage.
+param : str
+    Name of the model parameter that is the reduction.
 
 Returns
 -------
@@ -258,7 +307,10 @@ Returns
 -------
 dict
     ``stage`` (labels), ``carrier`` and ``infectious`` (bools), and
-    ``contact`` (weights), one entry per stage, in order.
+    ``contact`` (weights; 1 for a stage whose weight is a parameter),
+    ``contact_param`` (the parameter that is the weight, ``""`` if it is a
+    number) and ``contact_reduction`` (bool: the weight is 1 minus its
+    parameter), one entry per stage, in order.
 )doc";
 
 inline constexpr const char *clone = R"doc(Copy the virus.

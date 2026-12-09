@@ -176,6 +176,21 @@ error that names their replacement.
   `geometric_skip()`, so existing calls need the `math::` prefix. The C++
   library has a migration guide (`docs/impl/migrating-to-1.0.md` in the
   epiworld repository).
+- Fractional contact weights (epiworld Phase 7a, re-vendored to epiworld
+  `2d34b4db`, [epiworld#393](https://github.com/UofUEpiBio/epiworld/pull/393)):
+  `virus.set_contact(stage, w)` takes a number in [0, 1] (it was 0 or 1;
+  outside [0, 1] raises `ValueError`), or a parameter name,
+  `virus.set_contact(stage, "param")`, read at every step;
+  `virus.set_contact_reduction(stage, "param")` uses 1 minus the parameter
+  (measles' "Rash reduction contact rate"). A weight thins contacts: a
+  contact with an agent of weight `w` happens with `w` times the probability,
+  weights multiply between agents, and a thinned contact is not logged, so
+  contact tracing does not see it. A number 0 still takes the stage's agents
+  out of every layer; a parameter that is 0 keeps them in the layers and
+  thins all their contacts. A parameter outside [0, 1], or one that does not
+  exist, raises when the model reads it. Weights 0 and 1 take no random draw,
+  so existing runs are unchanged. `virus.get_stages()` gains `contact_param`
+  (the parameter's name, `""` for a number) and `contact_reduction`.
 - Push for mixing layers and `run()` after an error (epiworld Phases 4d and 5,
   re-vendored to epiworld `da6bdcb6`,
   [epiworld#384](https://github.com/UofUEpiBio/epiworld/pull/384),
