@@ -221,7 +221,7 @@ def mixing_model(weight, n=2000, seed=7):
         kind, value = weight
         m.add_param(value, "Weight")
         if kind == "param":
-            virus.set_contact("Infected", "Weight")
+            virus.set_contact("Infected", weight="Weight")
         else:
             virus.set_contact_reduction("Infected", "Weight")
     else:

@@ -167,7 +167,7 @@ Parameters
 ----------
 stage : str
     Name of the stage.
-param : str
+weight : str
     Name of the model parameter that is the weight.
 
 Returns

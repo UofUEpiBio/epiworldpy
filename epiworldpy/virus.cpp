@@ -87,12 +87,12 @@ void epiworldpy::export_virus(py::class_<Virus> &c) {
 		.def(
 			"set_contact",
 			[](Virus &self, const std::string &stage,
-			   const std::string &param) -> Virus & {
-				self.set_contact(stage_from_label(self, stage), param);
+			   const std::string &weight) -> Virus & {
+				self.set_contact(stage_from_label(self, stage), weight);
 				return self;
 			},
 			self_ref, doc::set_contact_param, py::arg("stage"),
-			py::arg("param"))
+			py::arg("weight"))
 		.def(
 			"set_contact_reduction",
 			[](Virus &self, const std::string &stage,
