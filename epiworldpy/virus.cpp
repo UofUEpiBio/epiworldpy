@@ -25,17 +25,21 @@ static void name_transition(TransitionRef ref,
 }
 
 static auto get_stages(const Virus &self) -> py::dict {
-	py::list stage, carrier, infectious, contact;
+	py::list stage, carrier, infectious, contact, contact_param, reduction;
 	if (const NaturalHistory *nh = self.get_natural_history())
 		for (int s = 0; s < static_cast<int>(nh->get_n_stages()); ++s) {
 			stage.append(nh->get_stages()[static_cast<size_t>(s)]);
 			carrier.append(nh->is_carrier(s));
 			infectious.append(nh->is_infectious(s));
 			contact.append(nh->get_contact(s));
+			contact_param.append(nh->get_contact_param(s));
+			reduction.append(nh->is_contact_reduction(s));
 		}
 	return py::dict(py::arg("stage") = stage, py::arg("carrier") = carrier,
 					py::arg("infectious") = infectious,
-					py::arg("contact") = contact);
+					py::arg("contact") = contact,
+					py::arg("contact_param") = contact_param,
+					py::arg("contact_reduction") = reduction);
 }
 
 static auto py_value_fun(py::function fun) -> Value {
@@ -80,6 +84,25 @@ void epiworldpy::export_virus(py::class_<Virus> &c) {
 				return self;
 			},
 			self_ref, doc::set_contact, py::arg("stage"), py::arg("weight"))
+		.def(
+			"set_contact",
+			[](Virus &self, const std::string &stage,
+			   const std::string &weight) -> Virus & {
+				self.set_contact(stage_from_label(self, stage), weight);
+				return self;
+			},
+			self_ref, doc::set_contact_param, py::arg("stage"),
+			py::arg("weight"))
+		.def(
+			"set_contact_reduction",
+			[](Virus &self, const std::string &stage,
+			   const std::string &param) -> Virus & {
+				self.set_contact_reduction(stage_from_label(self, stage),
+										   param);
+				return self;
+			},
+			self_ref, doc::set_contact_reduction, py::arg("stage"),
+			py::arg("param"))
 		.def(
 			"add_infection",
 			[](Virus &self, const py::object &from, const std::string &to,
